@@ -7,7 +7,8 @@
     "dev": "npm run build && python3 -m http.server 8000",
     "serve": "python3 -m http.server 8000",
     "serve-alt": "npx http-server -p 8000",
-    "serve-node": "npx serve -p 8000"
+    "serve-node": "npx serve -p 8000",
+    "monitor:nike-radical-airflow": "node tools/nike-stock-monitor.mjs"
   },
   "keywords": ["audio", "synthesis", "hand-tracking", "web-audio", "tensorflow", "vibes"],
   "author": "",
