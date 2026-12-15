@@ -30,6 +30,10 @@
   button.primary { border-color: #5a5aff; color: #fff; }
   .btnrow { display: flex; gap: 8px; margin: 6px 0 2px; flex-wrap: wrap; }
   .note { color: #8a8a96; font-size: 11px; margin: 6px 0 0; }
+  .scrub { margin: 8px 0 2px; }
+  .scrub output { flex: 0 0 114px; }
+  .scrub .marks { position: relative; height: 16px; margin: 0 122px 0 140px; font-size: 10px; color: #8a8a96; }
+  .scrub .marks span { position: absolute; top: 0; padding-left: 4px; border-left: 1px solid #55555f; white-space: nowrap; }
   /* dials: one idea each, with a live picture of what it does */
   .group { font: 10px ui-monospace, Menlo, monospace; letter-spacing: 0.22em; text-transform: uppercase; color: #6a6a76; margin: 16px 2px 6px; }
   .dials { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -70,7 +74,7 @@
 <body>
 <header>
   <h1>NEARFIELD</h1>
-  <span class="sub">The ring — host · build 12</span>
+  <span class="sub">The ring — host · build 13</span>
   <span id="status">—</span>
 </header>
 <div id="main">
@@ -96,10 +100,10 @@
 </div>
 <div id="sheet"></div>
 
-<script src="ring-core.js?v=12"></script>
-<script src="ring-live.js?v=12"></script>
-<script src="ring-audio.js?v=12"></script>
-<script src="qr.js?v=12"></script>
+<script src="ring-core.js?v=13"></script>
+<script src="ring-live.js?v=13"></script>
+<script src="ring-audio.js?v=13"></script>
+<script src="qr.js?v=13"></script>
 <script>
 'use strict';
 const NR = window.NearfieldRing;
@@ -407,6 +411,21 @@ function buildPanel() {
   row = document.createElement('div'); row.className = 'btnrow';
   for (const s of score.sections.filter(s => s.label !== 'end')) row.appendChild(btn(`from ${s.label}`, () => startAt(s.at)));
   fs.appendChild(row);
+  // scrub: drag to any moment of the score; the marks are the sections
+  const scrub = document.createElement('div'); scrub.className = 'scrub';
+  scrub.innerHTML = `<div class="row"><label>scrub</label><input type="range" id="scrub" min="0" max="${score.duration}" step="1" value="0" aria-label="position in the score"><output id="scrubOut">--:--</output></div>` +
+    '<div class="marks">' + score.sections.filter(s => s.label !== 'end').map(s => `<span style="left:${100 * s.at / score.duration}%">${s.label}</span>`).join('') + '</div>';
+  fs.appendChild(scrub);
+  const sc = $('scrub'), so = $('scrubOut');
+  const hold = () => { app.scrubbing = true; };
+  sc.addEventListener('pointerdown', hold); sc.addEventListener('keydown', hold);
+  sc.addEventListener('input', () => { app.scrubbing = true; so.textContent = `${mmss(+sc.value)} ${score.labelAt(+sc.value)}`; });
+  sc.addEventListener('change', () => {
+    // a short lead: phones that hear about it late simply land on the same moment
+    change({ score: { start: now() + 500 - +sc.value * 1000 / +$('comp').value, comp: +$('comp').value } }, { now: true });
+    app.scrubbing = false;
+  });
+  sc.addEventListener('blur', () => { app.scrubbing = false; });
   addNote(fs, 'The ensemble score, unchanged: buka (anchors, then voices enter one by one around the ring), cycle I, the turning (breath 60 → 40 s), cycle II, final gong; the scale ages from stretch 2.04 to 2.10. Rotation follows the score\'s bloom: it gathers through the buka and comes to rest at the final gong; tides, air and the layer cycles run underneath throughout. The score starts 4 s after you press, so phones can fade out first.');
 
   fs = fieldset('Listen on headphones');
@@ -557,6 +576,10 @@ function draw() {
   if (!app.state) return;
   const fr = app.ring.frame(now());
   app.lastFrame = fr;
+  if (!app.scrubbing && $('scrub')) {
+    const on = fr.sT !== null, t = on ? Math.max(0, Math.min(app.ring.score.duration, fr.sT)) : 0;
+    $('scrub').value = t; $('scrubOut').textContent = on ? `${mmss(t)} ${fr.sT < 0 ? 'starting' : fr.label}` : 'not running';
+  }
   const S = app.state.S, R = Math.min(W, H) * 0.36, ox = W / 2, oy = H / 2;
   const ang = p => -Math.PI / 2 + 2 * Math.PI * p / S;
   const levels = new Array(S).fill(0), dom = new Array(S).fill(null);
