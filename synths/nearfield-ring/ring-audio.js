@@ -141,11 +141,13 @@
       return nodes;
     }
 
-    // one singer: four sine partials into the voice's bus
-    _singer(nodes, f0) {
+    // one singer: four sine partials into the voice's bus. Each oscillator is
+    // born at its true pitch (stretched partial plus this singer's detune), so a
+    // tone arriving at a phone does not slide up from the integer harmonics.
+    _singer(nodes, freqs, detunes) {
       const set = { oscs: [], pGains: [], glints: [] };
       for (let j = 0; j < 4; j++) {
-        const o = new OscillatorNode(this.ctx, { type: 'sine', frequency: f0 * (j + 1) });
+        const o = new OscillatorNode(this.ctx, { type: 'sine', frequency: freqs[j], detune: detunes ? detunes[j] : 0 });
         const g = new GainNode(this.ctx, { gain: 0 });
         o.connect(g).connect(nodes.bus);
         o.start();
@@ -196,7 +198,7 @@
         const pg = base.map((x, j) => x * (p.body ? p.body[j] : 1) + (p.open ? p.open[j] * fr.amps[j] : 0));
         const singers = p.singers || [{ g: 1, detunes: p.detunes }];
         for (let k = 0; k < Math.max(singers.length, n.sets.length); k++) {
-          const sg = singers[k], set = n.sets[k] || this._singer(n, vc.f0);
+          const sg = singers[k], set = n.sets[k] || this._singer(n, fr.ratios.map(r => vc.f0 * r), sg && sg.detunes);
           for (let j = 0; j < 4; j++) {
             if (sg) {
               setT(set.oscs[j].frequency, vc.f0 * fr.ratios[j], now, 1.5, 0.01);
@@ -261,7 +263,7 @@
           // tone a goes to both ears; tone b goes to the left as is and to
           // the right scaled by (1 - 2 * trade) — flipped past 0.5 — so the
           // two ears swell in turn (kept under 1 so one speaker still beats)
-          n = { a: new OscillatorNode(ctx, { type: 'sine', frequency: p.f }), b: new OscillatorNode(ctx, { type: 'sine', frequency: p.f }),
+          n = { a: new OscillatorNode(ctx, { type: 'sine', frequency: p.f - 0.5 * p.beat }), b: new OscillatorNode(ctx, { type: 'sine', frequency: p.f + 0.5 * p.beat }),
             ga: new GainNode(ctx, { gain: 0 }), gbl: new GainNode(ctx, { gain: 0 }), gbr: new GainNode(ctx, { gain: 0 }) };
           n.a.connect(n.ga); n.ga.connect(this.merge, 0, 0); n.ga.connect(this.merge, 0, 1);
           n.b.connect(n.gbl); n.b.connect(n.gbr); n.gbl.connect(this.merge, 0, 0); n.gbr.connect(this.merge, 0, 1);
