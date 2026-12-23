@@ -453,7 +453,7 @@
     $('help').hidden = V.ph === 'over';
     const k = [set.helper, V.id, V.gm, s.h, s.e.map(e => e.t).join(), V.disc.length].join('|');
     if (k === helpKey && $('help')._h) return; helpKey = k;
-    put($('help'), `<label class="chk"><input type="checkbox" id="hp" data-s="helper"${set.helper ? ' checked' : ''}><b>Show my closest hands</b></label>` + (set.helper ? closest(s, 3).map(r => `<div class="near"><b>${r.d === 0 ? 'Complete' : r.d === 1 ? 'Needs 1 tile' : 'Needs ' + r.d + ' tiles'}</b><div>${fill(r.H, s.h, s.e)}</div></div>`).join('') || '<p>No hand on the card fits these tiles any more.</p>' : ''));
+    put($('help'), `<label class="chk"><input type="checkbox" id="hp" data-s="helper"${set.helper ? ' checked' : ''}><b>Show my closest hands</b></label>` + (set.helper ? closest(s, 8).map(r => `<div class="near"><b>${r.d === 0 ? 'Complete' : r.d === 1 ? 'Needs 1 tile' : 'Needs ' + r.d + ' tiles'}</b><div>${fill(r.H, s.h, s.e)}</div></div>`).join('') || '<p>No hand on the card fits these tiles any more.</p>' : ''));
   }
 
   /* ---------- windows ---------- */
