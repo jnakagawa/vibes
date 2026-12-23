@@ -56,5 +56,5 @@
     off: ico('<path d="M6 3h14v26H6z" fill="#a8601f" stroke="#3f2106"/><circle cx="17" cy="16" r="1.500" fill="#ffd23c"/><path d="M22 16h8M27 12l4 4-4 4" stroke="#b0101c" stroke-width="2.600" fill="none"/>'),
     people: ico('<circle cx="11" cy="10" r="5" fill="#f0c090" stroke="#5a3a1a"/><path d="M2 27c0-13 18-13 18 0z" fill="#1238a0"/><circle cx="22" cy="12" r="4.500" fill="#b97a4a" stroke="#5a3a1a"/><path d="M14 28c0-12 16-12 16 0z" fill="#b0101c"/>')
   };
-  window.ART = { sprite, tile, AV, PC, ICON, avatar: s => s.bot || !(s.av >= 0) ? PC : (AV[s.av] || AV[0])[1] };
+  window.ART = { face, sprite, tile, AV, PC, ICON, avatar: s => s.bot || !(s.av >= 0) ? PC : (AV[s.av] || AV[0])[1] };
 })();

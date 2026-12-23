@@ -11,3 +11,5 @@ Friends open the link, type a name and sit down. Computer players fill empty cha
 - Every player's browser holds the whole table, so a player with developer tools could look at other hands. Play with friends.
 - The card is original. It is not the National Mah Jongg League card.
 - `mqtt.min.js` is MQTT.js 5.18.1 (MIT, see `mqtt.LICENSE.txt`).
+- `splash.js` decides whether the 3D opening plays (once per tab, never over a game in progress, never with reduced motion); `splash3d.js` is the scene.
+- `three.min.js` is three.js r170 (MIT, see `three.LICENSE.txt`). It only downloads when the opening plays.

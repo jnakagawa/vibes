@@ -14,7 +14,7 @@
   const uid = () => [...crypto.getRandomValues(new Uint8Array(WEB ? 16 : 6))].map(b => b.toString(16).padStart(2, '0')).join('');
   const clean = s => String(s ?? '').replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14);
 
-  const set = Object.assign({ size: 0, look: 'std', classic: 0, sound: 1, voice: 0, helper: 1 }, store.get('set'));
+  const set = Object.assign({ size: 0, look: 'std', classic: 0, sound: 1, voice: 0, helper: 1, splash: 1 }, store.get('set'));
   const prof = Object.assign({ n: '', av: Math.random() * 8 | 0, cid: uid(), by: '' }, store.get('prof'));
   let signed = !!store.get('signed') && !!prof.n;
   let G = null, V = null, at = store.get('at') || null;       // hosted table, table shown, table id joined
@@ -491,7 +491,7 @@
   function disp() {
     const r = (k, l, o) => `<fieldset><legend>${l}</legend><div class="row">${o.map(([v, t]) => `<button data-a="set" data-x="${k}.${v}" data-k="${k}${v}" aria-pressed="${String(set[k]) === String(v)}">${t}</button>`).join('')}</div></fieldset>`;
     const h = r('size', 'Size of words and tiles', [[0, 'Standard'], [1, 'Large'], [2, 'Extra large']]) + r('look', 'Colors', [['std', 'Classic'], ['night', 'High contrast, dark'], ['day', 'High contrast, light']]) + r('classic', 'Tile faces', [[0, 'Big numbers'], [1, 'Traditional']]) +
-      `<div class="show" style="margin-bottom:14px">${[2, 13, 24, 28, 31, 34, 35].map(k => A.tile(k)).join('')}</div>` + r('sound', 'Sounds', [[1, 'On'], [0, 'Off']]) + r('voice', 'Read the game aloud', [[1, 'On'], [0, 'Off']]);
+      `<div class="show" style="margin-bottom:14px">${[2, 13, 24, 28, 31, 34, 35].map(k => A.tile(k)).join('')}</div>` + r('sound', 'Sounds', [[1, 'On'], [0, 'Off']]) + r('voice', 'Read the game aloud', [[1, 'On'], [0, 'Off']]) + (window.MJ_SPLASH ? r('splash', 'Opening animation', [[1, 'On'], [0, 'Off']]) + btn('opening', 'Play it now') : '');
     if (dlgKind === 'disp') put($('dbody'), h); else { open('disp', 'Display and sound', ''); put($('dbody'), h); }
   }
   function invite() {
@@ -540,7 +540,7 @@
   }
   $('startb').innerHTML = A.ICON.game + 'Start';
   const DO = {
-    start: () => startMenu($('start').hidden), close: shut, card, rules, disp, invite, say: chat, result,
+    opening() { shut(); window.MJ_SPLASH.play({ clack: () => beep(SND.clack) }); }, start: () => startMenu($('start').hidden), close: shut, card, rules, disp, invite, say: chat, result,
     size(x) { set.size = +x; apply(); document.querySelectorAll('[data-a=size]').forEach(b => b.setAttribute('aria-pressed', b.dataset.x === x)); },
     av(x) { prof.av = +x; pics(); },
     set(x) { const [k, v] = x.split('.'); set[k] = k === 'look' ? v : +v; apply(); disp(); if (k === 'voice' && +v) tell('I will read the game to you.', true); if (k === 'sound' && +v) beep(SND.turn); },
