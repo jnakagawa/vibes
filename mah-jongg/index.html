@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mah Jongg Parlor</title>
+<meta name="claude:search" content="A multiplayer American Mah Jongg game for one to four people, with computer players filling empty chairs. Players open a table's link, type a name, do the Charleston, call tiles, swap jokers and race to match a hand on the card. It looks like a 1990s Windows desktop game with a green felt table, and has large tiles, high-contrast colors and spoken announcements for low vision. Also called mahjong, mah-jongg or maj.">
+<meta property="og:title" content="Come play Mah Jongg">
+<meta property="og:description" content="Tap to sit down at the table. No account needed.">
+<meta property="og:image" content="https://jnakagawa.github.io/vibes/mah-jongg/preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg id="sprite" class="sr" aria-hidden="true"></svg>
+<main id="desk"></main>
+<div id="start" class="up" hidden></div>
+<footer id="task" class="up">
+  <button id="startb" data-a="start" aria-expanded="false">Start</button>
+  <div id="stat" class="in" role="status">Starting up…</div>
+  <div id="clock" class="in"></div>
+</footer>
+<dialog id="dlg" aria-labelledby="dtitle">
+  <div class="bar"><span id="dtitle"></span><button data-a="close" aria-label="Close window">✕</button></div>
+  <div id="dbody"></div>
+  <div id="dbtn"></div>
+</dialog>
+<div id="toast" role="alert" hidden></div>
+<div id="live" class="sr" aria-live="polite"></div>
+<script src="mqtt.min.js"></script>
+<script src="link.js"></script>
+<script src="engine.js"></script>
+<script src="tiles.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
