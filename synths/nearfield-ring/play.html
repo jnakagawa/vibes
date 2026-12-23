@@ -81,10 +81,10 @@
   <div class="mono dim" id="cStatus" style="font-size:11px"></div>
 </div>
 
-<script src="ring-core.js"></script>
-<script src="ring-live.js"></script>
-<script src="ring-audio.js"></script>
-<script src="ring-visual.js"></script>
+<script src="ring-core.js?v=20"></script>
+<script src="ring-live.js?v=18"></script>
+<script src="ring-audio.js?v=20"></script>
+<script src="ring-visual.js?v=18"></script>
 <script>
 'use strict';
 const NR = window.NearfieldRing;
@@ -126,8 +126,7 @@ function parsePos(p) {
 const posLabel = s => s === 'pedestal' ? 'P' : String(s + 1);
 
 function applyState(st) {
-  app.state = st;
-  app.ring.setState(st);
+  st = app.state = app.ring.setState(st);
   if (app.slot !== null && app.slot !== 'pedestal' && app.slot >= st.S) {
     app.slot = null;   // the ring got smaller: choose again
     if (app.playing) stopPlaying();
@@ -148,13 +147,11 @@ function buildGrid() {
     b.onclick = () => choose(k);
     g.appendChild(b);
   }
-  if (app.state.anchors === 'pedestal') {
-    const b = document.createElement('button');
-    b.className = 'wide';
-    b.textContent = 'PEDESTAL (anchors, center)';
-    b.onclick = () => choose('pedestal');
-    g.appendChild(b);
-  }
+  const b = document.createElement('button');
+  b.className = 'wide';
+  b.textContent = 'CENTER SPEAKER (foundation)';
+  b.onclick = () => choose('pedestal');
+  g.appendChild(b);
 }
 
 function choose(slot) {
@@ -239,7 +236,7 @@ function visualState(fr) {
   const th = params.bloom.partial_thresholds, tw = params.bloom.threshold_width;
   const gainsFor = vc => [0, 1, 2, 3].map(j => j === 0 ? 1
     : (j < params.roles[vc.role].max_partials ? fr.amps[j] * NR.smoothstep((vc.bloom - th[j - 1]) / tw) : 0));
-  const voices = here.map(p => ({ id: p.v, f: cents2f(p.vc.f0, p.detune), w: Math.min(1, p.g * p.g * p.vc.level), gains: gainsFor(p.vc) }));
+  const voices = here.map(p => ({ id: p.v, f: cents2f(p.vc.f0, p.detune), w: Math.min(1, p.g * p.g * p.vc.level), gains: p.levels || gainsFor(p.vc) }));
   const wSum = voices.reduce((s, x) => s + x.w, 0);
   if (wSum < 0.3) {
     const h = voices.find(x => x.id === homeV.v);
@@ -301,7 +298,7 @@ function tick() {
   if (!app.state || !app.playing) return;
   const fr = app.ring.frame(now());
   const players = app.ring.playersAt(fr, app.slot);
-  app.audio.update(fr, players, app.muted ? 0 : app.state.vol);
+  app.audio.update(fr, players, app.muted ? 0 : app.state.vol, app.ring.airAt(fr, app.slot), app.ring.bedAt(fr, app.slot));
   const v = visualState(fr);
   app.visual?.update(v.vis);
   app.lastColor = v.vis.color;
@@ -311,13 +308,17 @@ function tick() {
 const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 function renderChrome(fr, v) {
   const me = v.me, vc = me.vc;
-  $('cBuild').textContent = app.slot === 'pedestal' ? 'the ring · pedestal' : `the ring · position ${posLabel(app.slot)} of ${app.state.S}`;
-  $('cScore').textContent = fr.sT === null ? '' : fr.sT < 0 ? `starts in ${Math.ceil(-fr.sT / fr.comp)} s` : `${fr.label} · ${mmss(Math.min(fr.sT, 960))}`;
-  $('cRole').textContent = vc.role.toUpperCase();
-  $('cHz').textContent = `${vc.f0.toFixed(1)} Hz`;
+  $('cBuild').textContent = app.slot === 'pedestal' ? 'the ring · center speaker' : `the ring · position ${posLabel(app.slot)} of ${app.state.S}`;
+  const free = fr.arc ? `long arc · ${mmss(fr.arc.time)}` : '';
+  $('cScore').textContent = fr.sT === null ? free : fr.sT < 0 ? `starts in ${Math.ceil(-fr.sT / fr.comp)} s` : `${fr.label} · ${mmss(Math.min(fr.sT, 960))}`;
+  const center = app.slot === 'pedestal';
+  $('cRole').textContent = center ? 'FOUNDATION' : vc.role.toUpperCase();
+  const partial = me.upper > 0 && me.body?.[0] === 0 ? fr.ratios[3] : 1;
+  $('cHz').textContent = `${(center ? fr.bed.parts[0].f : vc.f0 * partial).toFixed(1)} Hz`;
   $('cMeta').textContent = `position ${posLabel(app.slot)} · degree ${app.ring.voices[vc.v].degreeIndex} · performance ${app.state.seed}`;
   const others = v.here.filter(p => p !== me);
-  const hand = others.length ? `handoff ${Math.round(100 * Math.min(...others.map(p => p.g * p.g)))}%` : 'solo';
+  const hand = vc.hand && !center ? (vc.hand.meet > 0.01 ? `crossing ${vc.hand.hz.toFixed(2)} Hz` : 'settled')
+    : others.length ? `handoff ${Math.round(100 * Math.min(...others.map(p => p.g * p.g)))}%` : 'solo';
   $('cStats').textContent = `W ${v.vis.W.toFixed(2)} · B ${vc.bloom.toFixed(2)} · ${hand} · ${me.detune >= 0 ? '+' : ''}${me.detune.toFixed(1)}¢`;
   const ck = app.clock.offset ? `clock ${app.clock.offset > 0 ? '+' : ''}${app.clock.offset} ms` : 'clock ok';
   const rot = Math.abs(fr.rate) < 1e-4 ? 'at rest' : `${fr.rate > 0 ? '↻' : '↺'} ${Math.round(1 / Math.abs(fr.rate))} s`;
@@ -333,7 +334,7 @@ $('mute').onclick = e => {
 };
 $('changePos').onclick = e => {
   e.stopPropagation();
-  const p = prompt(`Position (1–${app.state.S}${app.state.anchors === 'pedestal' ? ', or P for the pedestal' : ''})`, posLabel(app.slot));
+  const p = prompt(`Position (1–${app.state.S}, or P for the center speaker)`, posLabel(app.slot));
   const s = parsePos(p);
   if (s !== null && (s === 'pedestal' || s < app.state.S)) choose(s);
 };
